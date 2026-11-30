@@ -8,9 +8,7 @@
 
 ![森林收藏界面，截图使用虚构测试文章](docs/images/restored-wide.png)
 
-抓取小红书收藏和下载媒体需要配套使用基于 [RedLink（上游作者 boaleiyt）](https://github.com/boaleiyt/redlink) 改编的拾光室适配插件。狐の林间拾光室负责 Vault 内收藏的整理与展示。两个插件各自管理配置，通过 Markdown 与媒体文件协作。
-
-本分支保留已验收的 Stage 3.1 基线。主题关联体验版在 [Stage 3.2 开发分支](https://github.com/chenxilu935-art/fox-shiguang/tree/stage-3.2-topic-associations)。
+主分支已整合通过验证的 Stage 4 预发布基线，包含主题关联、森林书桌和知识入库；尚未合入后续开发版。原 [开发分支](https://github.com/chenxilu935-art/fox-shiguang/tree/stage-3.2-topic-associations) 保留作为历史记录。
 
 ## 安装
 
@@ -47,7 +45,7 @@ npm run build
 
 Inbox 用于待整理收藏，Bookmarks 用于已保留收藏。文章关联保存在 Markdown 的 `shiguangTopics` 中，改名或移动不改变原帖身份。目录与主题名称由 Obsidian 原生设置维护。首页不另设设置或工作台入口。
 
-AI 默认关闭，关闭时隐藏相关入口及面板。开启只显示尚未连接状态，本版本不调用模型、不提供模拟推荐。历史固定字段草稿迁移及网络获取媒体不属于本轮能力。
+AI 默认关闭，关闭时隐藏相关入口及面板。开启只显示尚未连接状态，本版本不调用模型、不提供模拟推荐，也不包含历史固定字段草稿迁移。RedLink Shiguang 适配插件负责获取收藏、原始 Markdown、图片和封面，并支持用户主动补取视频；拾光室读取、整理这些本地文件及媒体，不承担下载实现。
 
 狐狸素材由用户提供，用户已确认可随本插件分发；相关权利仍归原权利人，不因仓库 MIT 许可证而变更。阅读器对过大的媒体或不支持的编码给出提示，可打开原笔记查看。
 
