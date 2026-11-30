@@ -8,3 +8,5 @@ declare module '*.css' { const text: string; export default text; }
 declare module '*.js' { const text: string; export default text; }
 
 declare module '*.png' { const dataUrl: string; export default dataUrl; }
+
+declare module '*.inline' { const text: string; export default text; }

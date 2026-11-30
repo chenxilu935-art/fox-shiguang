@@ -1,6 +1,6 @@
 {
   "name": "fox-shiguang",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.1-dev.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -10,8 +10,11 @@
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
+    "@types/turndown": "5.0.6",
     "esbuild": "0.28.2",
+    "marked": "18.3.0",
     "obsidian": "1.14.4",
+    "turndown": "7.2.5",
     "typescript": "5.9.3"
   }
 }

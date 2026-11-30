@@ -1,8 +1,10 @@
 # 狐の林间拾光室
 
+> 当前本地工作区包含 Stage 4.1 独立开发版 `0.3.1-dev.1`，未发布到 GitHub。右侧连续编辑试用说明见 [Stage 4.1 方案](docs/stage41-plan.md)。下文 Stage 4 已发布能力保留作为基线。
+
 面向 Obsidian 的本地小红书收藏整理与展示插件，插件 ID 为 `fox-shiguang`。抓取小红书收藏和下载媒体需要配套使用基于 [RedLink（上游作者 boaleiyt）](https://github.com/boaleiyt/redlink) 改编的拾光室适配插件。RedLink 通过 Vault 内的 Markdown 和媒体文件与拾光室协作，已落盘的本地收藏可独立浏览。
 
-当前版本为 `0.3.0-beta.1` 预发布：恢复原版氛围文案、侧栏与狐狸装饰，连接独立插件的数据、主题和阅读管理。建议先在隔离 Vault 中安装体验。
+已发布基线为 `0.3.0-beta.1` 预发布：恢复原版氛围文案、侧栏与狐狸装饰，连接独立插件的数据、主题和阅读管理。当前本地开发版另行打包，建议先在隔离 Vault 中体验。
 
 [界面恢复说明](docs/ui-restoration-preview.md)：侧栏当前只有「林间拾光室」入口，保留工作台、学习森林、灵感雷达与收藏室的导航挂载位置，连接后再显示对应入口。
 
@@ -26,7 +28,7 @@ npm test
 npm run build
 ```
 
-产物是 `dist/fox-shiguang/` 内的 `manifest.json`、`main.js`、`styles.css` 和 `LICENSE`。从这四个文件重建 ZIP，并保留顶层 `fox-shiguang/` 文件夹。开发安装和打包须在独立 Vault 及项目目录进行。
+本地 `dev` 版本输出到 `dist/fox-shiguang-stage41-dev/`，发布版本输出到 `dist/fox-shiguang/`。安装包包含 `manifest.json`、`main.js`、`styles.css`、`LICENSE` 和 `THIRD-PARTY-NOTICES.txt`，ZIP 保留顶层 `fox-shiguang/` 文件夹。开发安装和打包须在独立 Vault 及项目目录进行。
 
 ## 当前能力
 
