@@ -1,109 +1,207 @@
-import { ItemView, Notice, TFolder, type TFile, type Vault, type WorkspaceLeaf } from 'obsidian';
-import { FOLDER_LABELS, type FolderPaths } from './config';
+import { ItemView, Notice, TFile, TFolder, type App, type TAbstractFile, type WorkspaceLeaf } from 'obsidian';
+import { readArticle, setArticleTopics, type Article } from './articles';
+import { createCategory, type FolderPaths } from './config';
+import { readOriginal } from './reader';
+import { retainArticles, trashArticles } from './operations';
 import type FoxShiguangPlugin from './main';
+import template from './ui/shell.html';
+import stylesheet from './ui/forest.css';
+import ui from './ui/ui.js';
+import deskUi from './ui/desk.js';
+import { getDeskStore, findKnowledge, findKnowledgeIndex, validateDeskContent, publishKnowledge } from './desk';
+import forestDesk from '../assets/forest-desk.jpg';
+import foxPines from '../assets/fox-pines.png';
 
+const recoveryDrafts = new WeakMap<App, Map<string, any>>();
 export const ROOM_VIEW = 'fox-shiguang-room';
 type Page = 'inbox' | 'bookmarks';
 type SourceStatus = 'ready' | 'missing' | 'file';
 
 export interface SourceSnapshot {
   status: Record<keyof FolderPaths, SourceStatus>;
-  notes: Record<Page, TFile[]>;
+  notes: Record<Page, Article[]>;
+  skipped: Record<Page, number>;
+  duplicateKeys: Set<string>;
 }
 
-export function scanSources(vault: Vault, paths: FolderPaths): SourceSnapshot {
+export function scanSources(app: App, paths: FolderPaths): SourceSnapshot {
+  const folderStatus = (entry: TAbstractFile | null): SourceStatus =>
+    entry instanceof TFolder ? 'ready' : entry ? 'file' : 'missing';
   const status = {
-    inbox: folderStatus(vault, paths.inbox),
-    bookmarks: folderStatus(vault, paths.bookmarks),
-    cache: folderStatus(vault, paths.cache),
-    covers: folderStatus(vault, paths.covers)
+    inbox: folderStatus(app.vault.getAbstractFileByPath(paths.inbox)),
+    bookmarks: folderStatus(app.vault.getAbstractFileByPath(paths.bookmarks)),
+    cache: folderStatus(app.vault.getAbstractFileByPath(paths.cache)),
+    covers: folderStatus(app.vault.getAbstractFileByPath(paths.covers)),
   };
-  const files = vault.getMarkdownFiles();
-  return {
-    status,
-    notes: {
-      inbox: status.inbox === 'ready' ? files.filter(file => file.path.startsWith(paths.inbox + '/')) : [],
-      bookmarks: status.bookmarks === 'ready' ? files.filter(file => file.path.startsWith(paths.bookmarks + '/')) : []
+  const notes: SourceSnapshot['notes'] = { inbox: [], bookmarks: [] };
+  const skipped = { inbox: 0, bookmarks: 0 };
+  const seenKeys = new Set<string>();
+  const duplicateKeys = new Set<string>();
+  for (const file of app.vault.getMarkdownFiles()) {
+    const page = file.path.startsWith(paths.inbox + '/') ? 'inbox'
+      : file.path.startsWith(paths.bookmarks + '/') ? 'bookmarks' : undefined;
+    if (!page || status[page] !== 'ready') continue;
+    const article = readArticle(app, file, paths);
+    if (!article) {
+      skipped[page]++;
+      continue;
     }
-  };
-}
-
-function folderStatus(vault: Vault, path: string): SourceStatus {
-  const entry = vault.getAbstractFileByPath(path);
-  return entry instanceof TFolder ? 'ready' : entry ? 'file' : 'missing';
-}
-
-export class ShiguangView extends ItemView {
-  private page?: Page;
-
-  constructor(leaf: WorkspaceLeaf, private readonly plugin: FoxShiguangPlugin) {
-    super(leaf);
+    if (seenKeys.has(article.key)) duplicateKeys.add(article.key);
+    seenKeys.add(article.key);
+    notes[page].push(article);
   }
+  return { status, notes, skipped, duplicateKeys };
+}
 
+
+/** Sandboxed original forest UI; all file operations remain in the plugin host. */
+export class ShiguangView extends ItemView {
+  private frame?: HTMLIFrameElement;
+  private token = crypto.randomUUID();
+  private page?: Page;
+  private generation = 0;
+  private revision = 0;
+  private current = new Map<string, Article>();
+  private readerLinks = new Map<string, Set<string>>();
+  private closed = false;
+  private operating = false;
+  private deskKeys = new Set<string>();
+  private closeFlush?: (okay: boolean) => void;
+  private retained: { file: TFile; from: string; to: string; mtime: number }[] = [];
+  private get deskStore() { return getDeskStore(this.app, this.plugin.manifest.dir!); }
+
+  constructor(leaf: WorkspaceLeaf, private readonly plugin: FoxShiguangPlugin) { super(leaf); }
   getViewType(): string { return ROOM_VIEW; }
   getDisplayText(): string { return '狐の林间拾光室'; }
   getIcon(): string { return 'trees'; }
-
   async onOpen(): Promise<void> {
-    this.page = undefined;
+    this.closed = false;
+    this.contentEl.empty(); this.contentEl.addClass('fox-shiguang-room');
+    this.contentEl.style.cssText = 'padding:0;overflow:hidden';
+    this.frame = this.contentEl.createEl('iframe', { attr: { title: '林间拾光室', sandbox: 'allow-scripts allow-modals' } });
+    this.frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#071d15';
+    this.registerDomEvent(window, 'message', event => { void this.receive(event); });
+    const script = `const SHIGUANG_TOKEN=${JSON.stringify(this.token)};const SHIGUANG_SOURCE={page:'inbox',counts:{inbox:0,bookmarks:0},ai:false};const SHIGUANG_ITEMS=[];const SHIGUANG_TOPICS={data:{revision:0,categories:[],assignments:{}}};${ui.replace('/*DESK_CODE*/', () => deskUi)}`;
+    this.frame.srcdoc = template.replace('/*SHIGUANG_STYLE*/', () => stylesheet).replace('__SHIGUANG_HERO__', () => forestDesk).replaceAll('__SHIGUANG_FOX__', () => foxPines).replace('/*SHIGUANG_SCRIPT*/', () => script);
+    this.frame.onload = () => { this.renderSources(); };
     await this.plugin.rescan();
-    this.renderSources();
   }
-
-  async onClose(): Promise<void> {
-    this.contentEl.empty();
+  async onClose(): Promise<void> { if(this.frame) await new Promise<void>(resolve => { const timer=window.setTimeout(()=>{new Notice('未收到草稿保存确认，请检查草稿文件。',10000);resolve();},12000); this.closeFlush=() => {window.clearTimeout(timer);resolve();};this.post('fox-shiguang-flush-desk',{request:Date.now()}); }); this.closed = true; this.generation++; this.current.clear(); this.readerLinks.clear(); this.frame = undefined; this.contentEl.empty(); }
+  private post(type: string, data: Record<string, unknown> = {}): void { this.frame?.contentWindow?.postMessage({ type, token: this.token, ...data }, '*'); }
+  private topics() {
+    const assignments: Record<string, string[]> = {};
+    for (const article of this.current.values()) assignments[article.key] = article.topics;
+    return { data: { revision: this.revision, categories: this.plugin.config.categories, assignments } };
   }
-
-  renderSources(): void {
-    const config = this.plugin.config;
-    const page = this.page ?? config.defaultPage;
-    const snapshot = this.plugin.getSources();
-    const root = this.contentEl;
-    root.empty();
-    root.addClass('fox-shiguang-room');
-    root.createEl('h1', { text: '狐の林间拾光室' });
-
-    const tabs = root.createDiv({ cls: 'fox-shiguang-tabs' });
-    const pageLabels: Record<Page, string> = { inbox: '待整理 · Inbox', bookmarks: '已保留 · Bookmarks' };
-    for (const key of ['inbox', 'bookmarks'] as const) {
-      const button = tabs.createEl('button', { text: pageLabels[key] });
-      button.setAttribute('aria-pressed', String(key === page));
-      button.onclick = () => {
-        this.page = key;
-        this.renderSources();
-      };
-    }
-
-    root.createEl('h2', { text: '目录预览' });
-    root.createEl('p', { text: config.paths[page], cls: 'fox-shiguang-path' });
-    const notes = [...snapshot.notes[page]].sort((left, right) =>
-      left.basename.localeCompare(right.basename, 'zh-CN', { numeric: true }) || left.path.localeCompare(right.path));
-    if (config.sort === 'name-desc') notes.reverse();
+  renderSources(): void { void this.publish().catch(() => { if (!this.closed) new Notice('无法刷新收藏，请重新扫描目录。'); }); }
+  private async publish(): Promise<void> {
+    const generation = ++this.generation;
+    const config = this.plugin.config, snapshot = this.plugin.getSources(), page = this.page ?? config.defaultPage;
+    const notes = snapshot.notes[page]; this.current = new Map(notes.map(article => [article.key, article]));
+    this.revision++;
+    const knowledgeIndex = await findKnowledgeIndex(this.app);
+    const items = await Promise.all(notes.map(async article => ({
+      id: article.key, fingerprint: `${article.path}:${article.file.stat.mtime}:${article.file.stat.size}`, topicKey: article.key, title: article.title, author: article.author, source: article.author || '',
+      sourceUrl: article.sourceUrl, noteId: article.key.slice(4), tags: article.tags || [], summary: article.summary || '', selected: false,
+      invalid: article.topicState === 'invalid' || snapshot.duplicateKeys.has(article.key),
+      coverUrl: await this.coverData(article), knowledgePath: knowledgeIndex.get(article.key)?.path,
+    })));
+    if (this.closed || generation !== this.generation) return;
     const status = snapshot.status[page];
-    if (status !== 'ready' || !notes.length) {
-      const message = status === 'file' ? '此路径指向文件。请在插件设置中选择文件夹。'
-        : status === 'missing' ? '目录尚未创建。可在插件设置中填写现有收藏路径。'
-          : '此目录暂无 Markdown 文件。';
-      root.createEl('p', { text: message });
-    } else {
-      root.createEl('p', { text: `${notes.length} 个 Markdown 文件` });
-      const list = root.createEl('ul', { cls: 'fox-shiguang-file-list' });
-      for (const note of notes) {
-        const button = list.createEl('li').createEl('button', { text: note.basename });
-        button.title = note.path;
-        button.onclick = () => {
-          void this.app.workspace.getLeaf('tab').openFile(note).catch(() =>
-            new Notice('无法打开这篇笔记，请重新扫描目录。'));
-        };
+    const error = status === 'file' ? '收藏目录指向文件，请在插件设置中检查来源。' : status === 'missing' ? '收藏目录尚未创建，请在插件设置中检查来源。' : undefined;
+    const info = { page, counts: { inbox: snapshot.notes.inbox.length, bookmarks: snapshot.notes.bookmarks.length }, ai: config.ai.enabled, sort: config.sort, error,
+      warnings: [snapshot.skipped[page] ? `${snapshot.skipped[page]} 篇 Markdown 暂无可用的原帖 ID` : '', snapshot.duplicateKeys.size ? '存在重复原帖 ID，相关主题与文件操作已暂停' : ''].filter(Boolean) };
+    this.post('fox-shiguang-source', { info, items, topics: this.topics() });
+  }
+  private async coverData(article: Article): Promise<string | undefined> {
+    if (!article.coverUrl) return;
+    // Original opaque iframe needs bytes, never a machine-specific app:// URL.
+    const image = this.app.vault.getFiles().find(file => this.app.vault.getResourcePath(file) === article.coverUrl);
+    if (!image || image.stat.size > 5 * 1024 * 1024) return;
+    try {
+      const bytes = new Uint8Array(await this.app.vault.readBinary(image));
+      let binary = ''; for (let at = 0; at < bytes.length; at += 16384) binary += String.fromCharCode(...bytes.subarray(at, at + 16384));
+      const extension = image.extension.toLowerCase();
+      return `data:image/${extension === 'jpg' ? 'jpeg' : extension};base64,${btoa(binary)}`;
+    } catch { return; }
+  }
+  private async receive(event: MessageEvent): Promise<void> {
+    const m = event.data;
+    if (this.closed || event.source !== this.frame?.contentWindow || m?.token !== this.token) return;
+    try {
+      if (m.type === 'fox-shiguang-desk-flushed') { if(!m.okay&&m.draft){validateDeskContent(m.key,m.draft);let pending=recoveryDrafts.get(this.app);if(!pending){pending=new Map();recoveryDrafts.set(this.app,pending);}pending.set(m.key,m.draft);new Notice('草稿未能写盘，文字保留在当前 Obsidian 会话，请重新打开书桌重试保存。',10000);}this.closeFlush?.(m.okay === true); return; }
+      if (m.type === 'fox-shiguang-desk' && Number.isSafeInteger(m.request)) {
+        try {
+          const article = this.current.get(m.key);
+          if (m.action === 'load') { if (!article) throw Error('收藏已变化，请重新打开。'); this.deskKeys.add(m.key); this.post('fox-shiguang-desk-result', {request:m.request,recovered:recoveryDrafts.get(this.app)?.has(m.key)===true,draft:recoveryDrafts.get(this.app)?.get(m.key)??await this.deskStore.load(m.key)}); }
+          else if (m.action === 'save') { if (!this.deskKeys.has(m.key)) throw Error('请先打开这篇草稿。'); const draft=await this.deskStore.save(m.key,m.draft,m.revision); recoveryDrafts.get(this.app)?.delete(m.key);this.post('fox-shiguang-desk-result',{request:m.request,draft}); }
+          else if (m.action === 'publish') { if (!article || this.operating) throw Error('收藏已变化或其他操作尚未完成。'); this.operating=true;try { const file=await publishKnowledge(this.app,article,this.plugin.config.paths,m.note,this.plugin.config.categories); this.post('fox-shiguang-desk-result',{request:m.request,path:file.path}); await this.plugin.rescan(); } finally {this.operating=false;} }
+          else throw Error('未知书桌操作。');
+        } catch(cause) { this.post('fox-shiguang-desk-result',{request:m.request,error:cause instanceof Error?cause.message:'书桌操作失败。'}); }
+        return;
       }
+      if(m.type==='fox-shiguang-open-knowledge') {const file=await findKnowledge(this.app,m.key);if(!file)throw Error('未找到对应知识笔记。');await this.app.workspace.getLeaf('tab').openFile(file);return;}
+      if(m.type==='fox-shiguang-undo-retain') { const batch=this.retained;this.retained=[];for(const entry of batch){if(entry.file.path!==entry.to||entry.file.stat.mtime!==entry.mtime||this.app.vault.getAbstractFileByPath(entry.from))throw Error('文件已变化，无法撤销移动。');await this.app.vault.rename(entry.file,entry.from);}await this.plugin.rescan();this.post('fox-shiguang-retain-undone');return;}
+      if (m.type === 'fox-shiguang-switch-page' && (m.page === 'inbox' || m.page === 'bookmarks')) { this.page = m.page; await this.publish(); return; }
+      if (m.type === 'fox-shiguang-topics') { await this.editTopics(m); return; }
+      if (m.type === 'fox-shiguang-read-original' && Number.isSafeInteger(m.request)) {
+        if (m.revision !== this.revision) throw new Error('收藏已变化，请重新打开阅读。');
+        const generation = this.generation;
+        const article = this.current.get(m.key); if (!article) throw new Error('文章已移走，请重新扫描。');
+        const result = await readOriginal(this.app, article, this.plugin.config.paths);
+        if (this.closed || generation !== this.generation || this.current.get(m.key) !== article) return;
+        this.readerLinks.set(m.key, new Set(result.links)); this.post('fox-shiguang-original-result', { key: m.key, request: m.request, result }); return;
+      }
+      if (m.type === 'fox-shiguang-open-reader-link' && typeof m.url === 'string' && /^https?:\/\//i.test(m.url) && this.readerLinks.get(m.key)?.has(m.url)) { window.open(m.url, '_blank', 'noopener,noreferrer'); return; }
+      if (m.type === 'fox-shiguang-collection-action') {
+        if (m.revision !== this.revision) throw new Error('收藏已变化，请重新选择。');
+        if (this.operating || !['retain', 'trash'].includes(m.action) || !Array.isArray(m.keys) || !m.keys.length || m.keys.length > 10000) return;
+        const keys = [...new Set<string>(m.keys)];
+        const articles = keys.map(key => this.current.get(key));
+        if (articles.some(article => !article)) throw new Error('收藏已变化，请重新选择。');
+        this.operating = true;
+        try {
+          const operation = m.action === 'retain' ? retainArticles : trashArticles;
+          const before = (articles as Article[]).map(a=>({key:a.key,file:a.file,from:a.path}));
+          const result = await operation(this.app, () => this.plugin.config.paths, articles as Article[]);
+          if(m.action==='retain') this.retained=before.filter(a=>result.completed.includes(a.key)).map(a=>({file:a.file,from:a.from,to:a.file.path,mtime:a.file.stat.mtime}));
+          await this.plugin.rescan(); this.post('fox-shiguang-collection-result', { ...result, undoRetain:m.action==='retain'&&this.retained.length>0 });
+        } finally { this.operating = false; }
+      }
+    } catch (cause) {
+      const error = cause instanceof Error ? cause.message : '操作失败，请重试。';
+      if (m.type === 'fox-shiguang-read-original') this.post('fox-shiguang-original-result', { key: m.key, request: m.request, error });
+      else if (m.type === 'fox-shiguang-collection-action') this.post('fox-shiguang-collection-result', { error });
+      else new Notice(error);
     }
-
-    const media = root.createEl('dl', { cls: 'fox-shiguang-media-sources' });
-    for (const key of ['cache', 'covers'] as const) {
-      media.createEl('dt', { text: FOLDER_LABELS[key] });
-      const label = snapshot.status[key] === 'ready' ? '已找到'
-        : snapshot.status[key] === 'file' ? '此路径指向文件' : '尚未创建';
-      media.createEl('dd', { text: `${config.paths[key]} · ${label}` });
-    }
+  }
+  private async editTopics(m: any): Promise<void> {
+    if (!Number.isSafeInteger(m.request)) return;
+    let error: string | undefined;
+    try {
+      if (m.revision !== this.revision) throw new Error('收藏或分类已变化，请重新打开主题选择。');
+      const action = m.action;
+      if (!action || typeof action.type !== 'string') throw new Error('主题操作无效。');
+      if (action.type === 'assign') {
+        const article = this.current.get(action.key), available = new Set(this.plugin.config.categories.map(t => t.id));
+        if (!article || article.topicState === 'invalid' || this.plugin.getSources().duplicateKeys.has(article.key)) throw new Error('文章主题格式有误或 ID 重复，请先在笔记中处理。');
+        if (!Array.isArray(action.ids) || action.ids.some((id: unknown) => typeof id !== 'string' || (!available.has(id) && !article.topics.includes(id)))) throw new Error('主题已变化，请重新选择。');
+        const unknown = article.topics.filter(id => !available.has(id));
+        const ids = [...new Set<string>([...action.ids, ...unknown])];
+        await setArticleTopics(this.app, () => this.plugin.config.paths, article.key, { topics: [...article.topics], topicState: article.topicState }, ids);
+        await this.plugin.rescan({ key: article.key, topics: ids });
+      } else {
+        await this.plugin.updateConfig(draft => {
+          const index = draft.categories.findIndex(t => t.id === action.id);
+          if (action.type === 'create') draft.categories.push(createCategory(action.name));
+          else if (index < 0) throw new Error('主题已删除，请重新打开。');
+          else if (action.type === 'rename') draft.categories[index].name = action.name.trim();
+          else if (action.type === 'delete') draft.categories.splice(index, 1);
+          else if (action.type === 'move') { const target = index + (action.direction === 'up' ? -1 : 1); if (target >= 0 && target < draft.categories.length) [draft.categories[index], draft.categories[target]] = [draft.categories[target], draft.categories[index]]; }
+          else throw new Error('未知主题操作。');
+        });
+      }
+    } catch (cause) { error = cause instanceof Error ? cause.message : '主题保存失败。'; }
+    this.post('fox-shiguang-topics-result', { request: m.request, snapshot: this.topics(), error });
   }
 }

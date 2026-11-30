@@ -14,7 +14,8 @@ await build({
   bundle: true,
   format: 'cjs',
   target: 'es2020',
-  external: ['obsidian']
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.html': 'text', '.css': 'text', '.js': 'text' },
+  external: ['obsidian', 'fs', 'path']
 });
 await mkdir(folder, { recursive: true });
 await Promise.all(['manifest.json', 'styles.css', 'LICENSE'].map(file => copyFile(file, folder + '/' + file)));
