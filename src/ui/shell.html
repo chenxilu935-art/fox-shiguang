@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: app: blob:; media-src app: data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>林间拾光室</title><style>/*SHIGUANG_STYLE*/</style></head>
+<body data-state="library">
+<aside class="room-nav" aria-label="房间导航">
+  <div class="brand forest-brand"><img class="forest-brand-image" src="__SHIGUANG_FOX__" alt=""><span class="forest-brand-label">林间拾光室</span></div>
+  <p class="nav-motto">A QUIET CORNER OF<br>YOUR WORLD</p>
+  <nav id="room-navigation" data-navigation-slot="rooms" aria-label="房间入口">
+    <!-- 预留房间：dashboard（狐の工作台）、learning（学习森林）、radar（灵感雷达）、collection（林间收藏室）。未来连接对应模块后再挂载按钮，当前仅开放林间拾光室。 -->
+    <button class="active" aria-current="page" data-library><i data-icon="folder"></i>林间拾光室</button>
+  </nav>
+  <div class="nav-forest"><div class="forest-decoration" aria-hidden="true"><img src="__SHIGUANG_FOX__" alt=""></div></div>
+  <div class="nav-note"><strong>故事在这里，慢慢留下。</strong><p>不用打卡，也不用写长评。<br>记得一个名字，就可以开始。</p></div>
+</aside>
+<main id="room-main">
+  <header class="scene">
+    <img id="scene-image" alt="森林窗边的暖灯、书桌与熟睡的猫" src="__SHIGUANG_HERO__">
+    <div class="scene-shade"></div>
+    <div class="breadcrumb-row"><div class="breadcrumb">狐の工作台 <span>/</span> <span id="crumb-room">林间拾光室</span></div></div>
+    <div class="scene-title"><p class="eyebrow" id="room-eyebrow">THE FOREST OF LITTLE DISCOVERIES</p><h1 id="room-title">林间拾光室</h1><p id="room-subtitle">今天想发现些什么？</p><p id="room-description">从收藏的世界里，再次遇见那些令人心动的内容。让好奇继续生长。</p></div>
+    <p class="scene-quote" id="scene-quote">有些收藏，<br><span>是未来的自己会感谢的相遇。</span></p>
+    <div class="hero-bottom" id="library-tools"><div class="tabs" role="tablist" aria-label="浏览内容"><button role="tab" aria-selected="true" data-tab="all">待整理 <span id="all-count"></span></button><button role="tab" aria-selected="false" data-tab="ai" hidden><i data-icon="sparkles"></i>AI</button><button role="tab" aria-selected="false" data-tab="selected">已保留 <span id="tab-count"></span></button></div></div>
+  </header>
+  <section id="library-view" aria-label="收藏">
+
+    <div class="browse-tools panel">
+      <div class="filter-line"><div class="filters" id="filters" aria-label="主题分类筛选"></div><button id="manage-topics" class="text-button">管理分类</button><label class="sort-control"><span class="sr-only">排序</span><select id="sort"><option value="default">默认顺序</option><option value="title">按标题</option></select></label></div>
+
+      <p id="browse-status" class="browse-status" role="status"></p>
+      <label class="topic-search"><span class="sr-only">搜索标题、作者和原始标签</span><input id="topic-search" type="search" placeholder="搜索标题、作者、原始标签…" autocomplete="off"></label>
+      <p id="topic-store-status" class="subtle" role="status"></p>
+    </div>
+    <div id="collection-grid" class="collection-grid browse-panel"></div>
+    <aside class="selection-panel panel" aria-label="已选收藏">
+      <div class="panel-heading"><h2>已选 <span id="selection-count">0</span> 项</h2><button class="text-button" id="clear-selection"><i data-icon="trash"></i>清空</button></div>
+      <div id="selected-list" class="selected-list"></div>
+      <div id="ai-panel" hidden><div class="gold-divider" aria-hidden="true">◇</div><h2>AI</h2><p class="subtle">尚未连接 AI 服务</p></div>
+      <button id="retain-selection" class="gold enter-desk">保留所选</button><button id="trash-selection" class="outline-button">移到回收站</button>
+      <button id="enter-desk" class="outline-button">阅读所选</button>
+    </aside>
+  </section>
+</main>
+<dialog id="desk-view" class="desk-preview" aria-labelledby="desk-note-title">
+  <div class="preview-frame"><button id="capture-excerpt" class="capture-excerpt" hidden>摘录到草稿</button>
+    <header class="preview-header">
+      <div class="preview-heading-row"><span>森林书桌</span><button id="close-preview" class="preview-close" aria-label="关闭预览">×</button></div>
+      <h2 id="desk-note-title" class="desk-note-title"></h2><p id="preview-source" class="subtle"></p>
+      <div class="preview-controls"><label class="preview-note-control"><span id="desk-count" hidden></span><select id="preview-note" aria-label="切换预览内容"></select></label></div>
+    </header>
+    <div class="desk-mobile-tabs" role="tablist"><button data-desk-tab="read" aria-selected="true">阅读</button><button data-desk-tab="edit" aria-selected="false">我的整理</button></div>
+    <section class="preview-body paper desk-columns-stage4" aria-label="原文与我的整理">
+        <div id="original-pane"><div id="original-content" class="original-content markdown-rendered" aria-live="polite"></div><details id="original-details"><summary>来源详情</summary><div id="original-metadata"></div></details><button id="open-original-source" class="paper-button">打开原帖来源 ↗</button></div>
+    <aside id="desk-editor" class="desk-editor"><div class="editor-heading"><h3>我的整理</h3><span id="desk-save-status" role="status"></span><button id="retry-draft" hidden>重试保存</button></div><label class="sr-only" for="desk-title">笔记标题</label><input id="desk-title" placeholder="笔记标题" maxlength="160"><div class="editor-tools"><select id="desk-template" aria-label="插入模板"><option value="">插入模板</option><option>阅读笔记</option><option>灵感收集</option><option>方法与经验</option><option>旅行攻略</option></select><button id="add-text-block">添加文字</button><button id="undo-excerpt" disabled>撤销摘录</button></div><label class="insert-control">插入位置<select id="desk-insert-position" aria-label="摘录插入位置"></select></label><div id="desk-blocks"></div><button id="generate-knowledge" class="gold">生成知识笔记</button><p id="desk-action-status" role="status"></p></aside>
+    </section>
+    <footer class="preview-footer"><button class="outline-button" data-library>返回收藏</button><p id="preview-feedback" role="status" hidden></p></footer>
+  </div>
+</dialog>
+<dialog id="knowledge-preview" class="knowledge-preview"><header><h2>入库预览</h2><button id="close-knowledge-preview" aria-label="关闭入库预览">×</button></header><label>标题<input id="knowledge-title" maxlength="160"></label><label>保存目录<input id="knowledge-folder" value="20-Knowledge"></label><div id="knowledge-topics"></div><div id="knowledge-blocks"></div><p id="knowledge-error" role="alert"></p><button id="confirm-knowledge" class="gold">确认入库</button></dialog>
+<div id="room-toast" class="toast" role="status" hidden></div>
+<dialog id="topics-dialog" class="topic-dialog" aria-labelledby="topics-title"><div class="panel-heading"><div><h2 id="topics-title">管理主题分类</h2></div><button data-close-topic-dialog aria-label="关闭分类管理">×</button></div><div id="topic-manager-list"></div><div id="topic-create-form" class="topic-create" role="group" aria-label="新增主题分类"><label><span class="sr-only">新分类名称</span><input id="new-topic-name" maxlength="32" placeholder="新建一个主题…" required></label><button class="gold" type="button">新增分类</button></div><div id="topic-delete-confirm" hidden><p id="topic-delete-message"></p><div class="dialog-actions"><button id="topic-delete-cancel">保留分类</button><button id="topic-delete-accept" class="gold">仅删除分类</button></div></div><p class="topic-error" id="topic-manager-error" role="status"></p></dialog>
+<dialog id="topic-assignment-dialog" class="topic-dialog" aria-labelledby="topic-assignment-title"><div class="panel-heading"><h2 id="topic-assignment-title">为收藏选择主题</h2><button data-close-topic-dialog aria-label="关闭主题选择">×</button></div><p id="topic-assignment-name" class="subtle"></p><div id="topic-assignment-options"></div><p class="topic-error" id="topic-assignment-error" role="status"></p><button id="topic-assignment-save" class="gold">保存主题</button></dialog>
+<dialog id="topic-metadata-dialog" class="topic-dialog" aria-labelledby="topic-metadata-title"><div class="panel-heading"><h2 id="topic-metadata-title">来源与原始标签</h2><button data-close-topic-dialog aria-label="关闭来源信息">×</button></div><div id="topic-metadata-content"></div></dialog>
+<script>/*SHIGUANG_SCRIPT*/</script>
+</body></html>
