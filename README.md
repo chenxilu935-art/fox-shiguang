@@ -1,6 +1,6 @@
 # 狐の林间拾光室
 
-> 当前本地工作区包含 Stage 4.1 独立开发版 `0.3.1-dev.1`，未发布到 GitHub。右侧连续编辑试用说明见 [Stage 4.1 方案](docs/stage41-plan.md)。下文 Stage 4 已发布能力保留作为基线。
+> 当前本地工作区包含 Stage 4.2 独立开发版 `0.3.1-dev.2`，未发布到 GitHub。右侧连续编辑试用说明见 [Stage 4.2 说明](docs/stage42-delivery.md)。下文 Stage 4 已发布能力保留作为基线。
 
 面向 Obsidian 的本地小红书收藏整理与展示插件，插件 ID 为 `fox-shiguang`。抓取小红书收藏和下载媒体需要配套使用基于 [RedLink（上游作者 boaleiyt）](https://github.com/boaleiyt/redlink) 改编的拾光室适配插件。RedLink 通过 Vault 内的 Markdown 和媒体文件与拾光室协作，已落盘的本地收藏可独立浏览。
 
@@ -28,7 +28,7 @@ npm test
 npm run build
 ```
 
-本地 `dev` 版本输出到 `dist/fox-shiguang-stage41-dev/`，发布版本输出到 `dist/fox-shiguang/`。安装包包含 `manifest.json`、`main.js`、`styles.css`、`LICENSE` 和 `THIRD-PARTY-NOTICES.txt`，ZIP 保留顶层 `fox-shiguang/` 文件夹。开发安装和打包须在独立 Vault 及项目目录进行。
+本地 `dev` 版本输出到 `dist/fox-shiguang-stage42-dev/`，发布版本输出到 `dist/fox-shiguang/`。安装包包含 `manifest.json`、`main.js`、`styles.css`、`LICENSE` 和 `THIRD-PARTY-NOTICES.txt`，ZIP 保留顶层 `fox-shiguang/` 文件夹。开发安装和打包须在独立 Vault 及项目目录进行。
 
 ## 当前能力
 
@@ -45,7 +45,7 @@ npm run build
 
 Inbox 用于待整理收藏，Bookmarks 用于已保留收藏。文章关联保存在 Markdown 的 `shiguangTopics` 中，改名或移动不改变原帖身份。目录与主题名称由 Obsidian 原生设置维护。首页不另设设置或工作台入口。
 
-AI 默认关闭，关闭时隐藏相关入口及面板。开启只显示尚未连接状态，本版本不调用模型、不提供模拟推荐。历史固定字段草稿迁移及网络获取媒体不属于本轮能力。
+AI 默认关闭，关闭时隐藏相关入口及面板。开启只显示尚未连接状态，本版本不调用模型、不提供模拟推荐。历史固定字段草稿迁移不属于本轮能力。RedLink Shiguang 负责获取收藏、原始 Markdown、图片和封面，并支持用户主动补取视频；拾光室读取和整理这些本地文件及媒体。
 
 狐狸素材由用户提供，用户已确认可随本插件分发；相关权利仍归原权利人，不因仓库 MIT 许可证而变更。阅读器对过大的媒体或不支持的编码给出提示，可打开原笔记查看。
 

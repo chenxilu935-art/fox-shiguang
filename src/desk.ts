@@ -3,7 +3,8 @@ import { getArticleKey, type Article } from './articles';
 import { normalizeVaultPath, type Category, type FolderPaths } from './config';
 
 declare const require: (name: string) => any;
-export interface DeskSource { key: string; title: string; url: string; path: string }
+export interface DeskAnchor { text: string; start?: number; prefix?: string; suffix?: string }
+export interface DeskSource { key: string; title: string; url: string; path: string; anchor?: DeskAnchor }
 export interface DeskBlock { id: string; type: 'text' | 'quote'; text: string; source?: DeskSource }
 export interface DeskContent { title: string; blocks: DeskBlock[] }
 export interface DeskDraft extends DeskContent { revision: number; updatedAt: string }
@@ -30,7 +31,21 @@ export function validateDeskContent(key: string, value: unknown): DeskContent {
       if (!source || source.key !== key || typeof source.title !== 'string' || source.title.length > 500 ||
           source.url !== sourceUrl(key) || typeof source.path !== 'string') throw Error('摘录来源不匹配，已停止保存。');
       normalizeVaultPath(source.path);
-      return { id: block.id, type: 'quote' as const, text: block.text, source: { ...source } };
+      let anchor: DeskAnchor | undefined;
+      if (source.anchor !== undefined) {
+        const value = source.anchor;
+        if (!value || typeof value.text !== 'string' || !value.text.trim() || value.text.length > 100000 ||
+            (value.start !== undefined && (!Number.isSafeInteger(value.start) || value.start < 0 || value.start > 10000000)) ||
+            [value.prefix, value.suffix].some(part => part !== undefined && (typeof part !== 'string' || part.length > 500))) {
+          throw Error('摘录定位信息无效，原草稿已保留。');
+        }
+        anchor = { text: value.text, ...(value.start !== undefined ? { start: value.start } : {}),
+          ...(value.prefix !== undefined ? { prefix: value.prefix } : {}), ...(value.suffix !== undefined ? { suffix: value.suffix } : {}) };
+        length += value.text.length + (value.prefix?.length ?? 0) + (value.suffix?.length ?? 0);
+        if (length > 1000000) throw Error('草稿内容超过预览限制。');
+      }
+      return { id: block.id, type: 'quote' as const, text: block.text,
+        source: { key: source.key, title: source.title, url: source.url, path: source.path, ...(anchor ? { anchor } : {}) } };
     }
     return { id: block.id, type: 'text' as const, text: block.text };
   });
@@ -106,6 +121,23 @@ async function frontmatter(app: App, file: TFile): Promise<Record<string, unknow
   try { return parseYaml(match[1]) as Record<string, unknown>; }
   catch { if (/shiguangSourceId/.test(match[1])) throw Error('已有知识笔记的属性无法识别，请先检查。'); }
 }
+
+export async function knowledgeSourceKey(app: App, file: TFile): Promise<string | undefined> {
+  const key = (await frontmatter(app, file))?.shiguangSourceId;
+  return typeof key === 'string' && validKey(key) ? key : undefined;
+}
+
+/** Resolve fresh by identity, never by a stale path that may now name another article. */
+export async function findOriginal(app: App, key: string, paths: FolderPaths): Promise<TFile | undefined> {
+  if (!validKey(key)) throw Error('原收藏标识无效。');
+  const matches: TFile[] = [];
+  for (const file of app.vault.getMarkdownFiles()) {
+    if (!(file.path.startsWith(paths.inbox + '/') || file.path.startsWith(paths.bookmarks + '/'))) continue;
+    if (getArticleKey((await frontmatter(app, file)) ?? {}) === key) matches.push(file);
+  }
+  if (matches.length > 1) throw Error('发现多个相同 ID 的原收藏，请先处理重复文件。');
+  return matches[0];
+}
 async function scanKnowledge(app: App): Promise<{ index: Map<string, TFile>; duplicates: Set<string> }> {
   const index = new Map<string, TFile>(), duplicates = new Set<string>();
   for (const file of app.vault.getMarkdownFiles()) {
@@ -133,11 +165,11 @@ export function serializeKnowledge(article: Article, input: DeskContent & { topi
   if (!Array.isArray(input.topics) || input.topics.length > 1000 || input.topics.some(id => typeof id !== 'string' || !id || id.length > 100)) throw Error('主题选择无效。');
   const names = input.topics.map(id => categories.find(category => category.id === id)?.name).filter((v): v is string => Boolean(v));
   const blocks = content.blocks.map(block => block.type === 'text' ? block.text :
-    block.text.split('\n').map(line => '> ' + line).join('\n') + '\n>\n> — ' + wiki(article.file.path, block.source!.title) + ' · [原帖](' + sourceUrl(article.key) + ')');
+    block.text.split('\n').map(line => '> ' + line).join('\n') + '\n>\n> — ' + wiki(article.file.path, '查看原收藏') + ' · [小红书原帖](' + sourceUrl(article.key) + ')');
   return ['---', 'title: ' + yaml(content.title), 'shiguangSourceId: ' + yaml(article.key),
     'shiguangTopics: ' + yaml([...new Set(input.topics)]), 'topics: ' + yaml(names),
-    'source: ' + yaml(sourceUrl(article.key)), 'shiguangOriginal: ' + yaml(wiki(article.file.path, '原收藏')), '---', '',
-    blocks.join('\n\n'), '', '---', '来源：' + wiki(article.file.path, '返回原收藏') + ' · [小红书原帖](' + sourceUrl(article.key) + ')', ''].join('\n');
+    'source: ' + yaml(sourceUrl(article.key)), 'shiguangOriginal: ' + yaml(wiki(article.file.path, '查看原收藏')), '---', '',
+    blocks.join('\n\n'), '', '---', '来源：' + wiki(article.file.path, '查看原收藏') + ' · [小红书原帖](' + sourceUrl(article.key) + ')', ''].join('\n');
 }
 const publicationQueues = new WeakMap<App, Promise<unknown>>();
 export function publishKnowledge(app: App, article: Article, paths: FolderPaths, input: KnowledgeInput, categories: Category[]): Promise<TFile> {
@@ -145,13 +177,8 @@ export function publishKnowledge(app: App, article: Article, paths: FolderPaths,
   const result = previous.catch(() => undefined).then(async () => {
     const existing = await findKnowledge(app, article.key);
     if (existing) return existing;
-    const matches: TFile[] = [];
-    for (const file of app.vault.getMarkdownFiles()) {
-      if ((file.path.startsWith(paths.bookmarks + '/') || file.path.startsWith(paths.inbox + '/')) &&
-          getArticleKey((await frontmatter(app, file)) ?? {}) === article.key) matches.push(file);
-    }
-    const original = matches[0];
-    if (matches.length !== 1 || !(original instanceof TFile) || !original.path.startsWith(paths.bookmarks + '/')) {
+    const original = await findOriginal(app, article.key, paths);
+    if (!(original instanceof TFile) || !original.path.startsWith(paths.bookmarks + '/')) {
       throw Error('请先将唯一匹配的收藏保留到 Bookmarks，再正式入库。');
     }
     const title = input.title.trim();

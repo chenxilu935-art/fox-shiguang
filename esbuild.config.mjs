@@ -7,7 +7,7 @@ if (manifest.id !== project.name || manifest.version !== project.version) {
   throw new Error('manifest.json 和 package.json 的标识或版本不一致。');
 }
 
-const folder = manifest.version.includes('dev') ? 'dist/fox-shiguang-stage41-dev' : 'dist/fox-shiguang';
+const folder = manifest.version.includes('dev') ? 'dist/fox-shiguang-stage42-dev' : 'dist/fox-shiguang';
 const rich = await build({ entryPoints: ['src/rich-runtime.ts'], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020' });
 await build({
   plugins: [{ name: 'inline-rich-runtime', setup(builder) {
