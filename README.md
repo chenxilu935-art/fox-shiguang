@@ -1,9 +1,9 @@
 # 狐の林间拾光室
 
-本地优先的 Obsidian 小红书收藏阅读与知识整理插件。当前推荐版本：**[v0.3.1-beta.1](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.1)**（预发布），插件 ID：`fox-shiguang`。
+本地优先的 Obsidian 小红书收藏阅读与知识整理插件。当前推荐版本：**[v0.3.1-beta.2](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.2)**（预发布），插件 ID：`fox-shiguang`。
 
 - **RedLink Shiguang** 配套适配版负责获取收藏、原始 Markdown、图片和封面，并支持用户主动补取视频。
-- **Fox Shiguang** 读取这些本地文件，负责浏览、分类、阅读、摘录、自由整理和生成知识笔记。已保存的收藏可离线浏览，不依赖 FoxDashboard 或插件间 API。
+- **Fox Shiguang** 读取这些本地文件，负责浏览、分类、阅读、摘录、自由整理和生成知识笔记。已保存的收藏可离线浏览，不依赖 FoxDashboard；同步入口仅调用已有 Obsidian 命令。
 
 ![森林书桌，使用虚构收藏](docs/images/current-editor.png)
 
@@ -16,6 +16,8 @@
 默认目录为 `小红书raw/RedNote/{Inbox,Bookmarks,Cache,Covers}`。两个插件各自管理路径，更换收藏根目录后请同时核对 RedLink 输出位置。`Cache`、`Covers` 可被收藏引用，不是可随意删除的临时缓存。
 
 ## 使用
+
+首页「待整理 / 已保留」旁的 **同步收藏** 调用已启用 RedLink Shiguang 的「获取新收藏（最多20篇）」。进度、登录与错误提示由 RedLink 提供；未登录时运行命令「RedLink（拾光室适配版）：登录小红书」。任务互斥由 RedLink 保证，不会自动循环抓取。保持自动刷新开启，并让两插件使用相同的收藏目录；新笔记保存后自动出现在待整理列表。
 
 1. **浏览与保留**：Inbox 是待整理收藏，Bookmarks 是已决定保留的收藏。支持搜索、多主题分类、本地封面及音视频阅读。保留只移动笔记，不覆盖同名文件；清理调用 Obsidian 回收操作，不删除媒体。
 2. **森林书桌**：收藏卡片点「预览」。宽屏左右对照，窄屏切换阅读与整理。右侧连续编辑标题、段落、列表和引用；长按段落移动，悬停删除。四种可选模板只插入可编辑的内容。

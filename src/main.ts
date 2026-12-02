@@ -204,6 +204,8 @@ export default class FoxShiguangPlugin extends Plugin {
 
   private sourceChanged(file: TAbstractFile, oldPath?: string): void {
     if (!this.config.autoRefresh) return;
+    // RedLink finishes media before writing the note; don't rescan for each downloaded image.
+    if (file instanceof TFile && file.extension.toLowerCase() !== 'md' && !/\.md$/i.test(oldPath ?? '')) return;
     const withinSource = (path: string) => Object.values(this.config.paths).some(folder =>
       path === folder || path.startsWith(folder + '/') || folder.startsWith(path + '/'));
     if (!withinSource(file.path) && !(oldPath && withinSource(oldPath))) return;

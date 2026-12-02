@@ -2,6 +2,7 @@ import { ItemView, Notice, TFile, TFolder, type App, type TAbstractFile, type Wo
 import { readArticle, setArticleTopics, type Article } from './articles';
 import { createCategory, type FolderPaths } from './config';
 import { readOriginal } from './reader';
+import { requestCollectionSync } from './sync';
 import { retainArticles, trashArticles } from './operations';
 import type FoxShiguangPlugin from './main';
 import template from './ui/shell.html';
@@ -130,6 +131,11 @@ export class ShiguangView extends ItemView {
     const m = event.data;
     if (this.closed || event.source !== this.frame?.contentWindow || m?.token !== this.token) return;
     try {
+      if (m.type === 'fox-shiguang-sync-collection') {
+        const error = requestCollectionSync(this.app);
+        if (error) this.post('fox-shiguang-sync-result', { error });
+        return;
+      }
       if (m.type === 'fox-shiguang-desk-flushed') { if(!m.okay&&m.draft){validateDeskContent(m.key,m.draft);let pending=recoveryDrafts.get(this.app);if(!pending){pending=new Map();recoveryDrafts.set(this.app,pending);}pending.set(m.key,m.draft);new Notice('草稿未能写盘，文字保留在当前 Obsidian 会话，请重新打开书桌重试保存。',10000);}this.closeFlush?.(m.okay === true); return; }
       if (m.type === 'fox-shiguang-desk' && Number.isSafeInteger(m.request)) {
         try {
