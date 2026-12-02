@@ -106,8 +106,10 @@ $('desk-view').addEventListener('cancel',e=>{e.preventDefault();showLibrary();})
 $('open-original-source').onclick=()=>{const original=originals.get(activeKey);if(original?.url)post('fox-shiguang-open-reader-link',{key:activeKey,url:original.url});};
 function collectionAction(action){if(busy||!selected().length)return;if(action==='trash'&&!confirm('将所选 Markdown 移到回收站？媒体文件会保留。'))return;busy=true;post('fox-shiguang-collection-action',{action,keys:selected().map(topicKey),revision:topicSnapshot.data.revision});render();}
 $('retain-selection').onclick=()=>collectionAction('retain');$('trash-selection').onclick=()=>collectionAction('trash');
+$('sync-collection').onclick=()=>post('fox-shiguang-sync-collection');
 addEventListener('message',event=>{
  const m=event.data;if(event.source!==parent||m?.token!==SHIGUANG_TOKEN)return;
+ if(m.type==='fox-shiguang-sync-result'&&m.error)toast(m.error);
  if(m.type==='fox-shiguang-collection-result'){busy=false;render();toast(m.error||`已处理 ${m.completed?.length||0} 篇${m.failed?.length?'；'+m.failed.map(x=>x.error).join('；'):''}`);if(m.undoRetain){const undo=document.createElement('button');undo.textContent='撤销保留';undo.onclick=()=>post('fox-shiguang-undo-retain');$('room-toast').append(' · ',undo);}}
  if(m.type==='fox-shiguang-retain-undone')toast('已撤销保留');
  if(m.type==='fox-shiguang-original-result'&&readRequests.get(m.key)===m.request){originals.set(m.key,m.error?{error:m.error}:m.result);if(activeKey===m.key&&state.view==='desk')renderReading();}

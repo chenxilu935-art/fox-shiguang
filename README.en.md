@@ -1,8 +1,8 @@
 # Fox Shiguang — Forest Collection Room
 
-A local-first desktop Obsidian plugin for reading and organizing RedNote collections. Recommended version: **[v0.3.1-beta.1](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.1)** (prerelease). Plugin ID: `fox-shiguang`.
+A local-first desktop Obsidian plugin for reading and organizing RedNote collections. Recommended version: **[v0.3.1-beta.2](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.2)** (prerelease). Plugin ID: `fox-shiguang`.
 
-**RedLink Shiguang** is the companion adapter for collecting original Markdown, images and covers, including user-requested video retrieval. **Fox Shiguang** reads and organizes those local files: browsing, topics, reading, excerpts, freeform notes and knowledge-note publishing. Existing collections can be read offline without FoxDashboard or a plugin-to-plugin API.
+**RedLink Shiguang** is the companion adapter for collecting original Markdown, images and covers, including user-requested video retrieval. **Fox Shiguang** reads and organizes those local files: browsing, topics, reading, excerpts, freeform notes and knowledge-note publishing. Existing collections can be read offline without FoxDashboard. The optional collection button invokes an existing Obsidian command only.
 
 ![Forest Desk with fictional content](docs/images/current-editor.png)
 
@@ -13,6 +13,8 @@ Requires desktop Obsidian 1.6.6 or later. Download the current ZIP from [Release
 For upgrades, replace only `main.js`, `manifest.json`, `styles.css`, `LICENSE` and `THIRD-PARTY-NOTICES.txt`. Keep personal `data.json` and `desk-drafts.json`. Back up these two files before uninstalling: Obsidian removes the plugin directory during uninstall.
 
 Default directories: `小红书raw/RedNote/{Inbox,Bookmarks,Cache,Covers}`. Configure both plugins when changing the collection root. Cache and Covers may contain referenced media; they are not disposable browser caches.
+
+The **同步收藏** button next to Inbox / Bookmarks invokes the enabled RedLink Shiguang command `redlink-shiguang:collect-new-favorites` (up to 20 attempts). RedLink handles progress, login notices, errors and task exclusion. If logged out, use its `redlink-shiguang:login` command. Keep automatic refresh on and both collection paths aligned; saved Markdown appears automatically. No scheduling or repeated batches are added.
 
 ## Workflow
 
