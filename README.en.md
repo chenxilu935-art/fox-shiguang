@@ -1,53 +1,42 @@
-> Local development: `0.3.1-dev.2` (Stage 4.2), not merged into main or released. See [development delivery](docs/stage42-delivery.md).
-
 # Fox Shiguang — Forest Collection Room
 
-An independent desktop Obsidian plugin for browsing and organizing local RedNote Markdown collections. Plugin ID: `fox-shiguang`. Version `0.3.0-beta.1` is a prerelease; try it in a separate Vault first.
+A local-first desktop Obsidian plugin for reading and organizing RedNote collections. Recommended version: **[v0.3.1-beta.1](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.1)** (prerelease). Plugin ID: `fox-shiguang`.
 
-This release restores the original atmospheric text, single-entry sidebar and fox decoration. See the [UI restoration notes](docs/ui-restoration-preview.md). Future dashboard, learning, radar and collection navigation slots remain unconnected and are not shown as inactive entries.
+**RedLink Shiguang** is the companion adapter for collecting original Markdown, images and covers, including user-requested video retrieval. **Fox Shiguang** reads and organizes those local files: browsing, topics, reading, excerpts, freeform notes and knowledge-note publishing. Existing collections can be read offline without FoxDashboard or a plugin-to-plugin API.
 
-The forest layout, cards, selection panel and large reading dialog are extracted from the existing FoxDashboard implementation. The plugin uses its own settings and data layer and does not require FoxDashboard or RedLink to browse existing files.
+![Forest Desk with fictional content](docs/images/current-editor.png)
 
-## Install
+## Install and upgrade
 
-Requires desktop Obsidian 1.6.6 or later. Extract the release ZIP into your Vault's `.obsidian/plugins/` directory, keeping the `fox-shiguang` folder. Enable community plugins and enable the plugin. Complete the first-run wizard, then use the command “打开拾光室” to open the collection room. Configure folders, topic templates and display preferences in Obsidian's native plugin settings.
+Requires desktop Obsidian 1.6.6 or later. Download the current ZIP from [Releases](https://github.com/chenxilu935-art/fox-shiguang/releases), place its top-level `fox-shiguang/` folder in your Vault's `.obsidian/plugins/`, and enable community plugins and this plugin. Complete the first-run folder wizard. Use Ctrl+P and the command “打开拾光室”.
 
-Default directories are `小红书raw/RedNote/Inbox`, `Bookmarks`, `Cache` and `Covers`. RedLink handles login, collection and media downloads separately. The two plugins exchange only Vault Markdown and media files; check both output configurations after changing the root.
+For upgrades, replace only `main.js`, `manifest.json`, `styles.css`, `LICENSE` and `THIRD-PARTY-NOTICES.txt`. Keep personal `data.json` and `desk-drafts.json`. Back up these two files before uninstalling: Obsidian removes the plugin directory during uninstall.
 
-## Features
+Default directories: `小红书raw/RedNote/{Inbox,Bookmarks,Cache,Covers}`. Configure both plugins when changing the collection root. Cache and Covers may contain referenced media; they are not disposable browser caches.
 
-- Forest interface, local cover images, search, topic filters and multiple selection.
-- Local Markdown reader with images, video and audio, subject to platform codec support and size limits.
-- Multiple topics per article through the existing `shiguangTopics` frontmatter field. Renaming articles, moving them between folders and renaming topics preserve their identities.
-- Confirmed Inbox-to-Bookmarks moves without overwriting existing files; confirmed trash operations affect notes only and retain media.
-- First-run wizard, generic Chinese topic templates and native settings. Internal topic IDs are generated automatically.
-- AI is off by default. Enabling it only exposes an unconnected-service state; this release performs no model calls and provides no simulated recommendations.
+## Workflow
 
-## Build
-
-Requires Node.js 20 or later and npm:
-
-```sh
-npm ci
-npm test
-npm run build
-```
-
-Development output: `dist/fox-shiguang-stage42-dev/`. Published builds use `dist/fox-shiguang/`. Include `manifest.json`, `main.js`, `styles.css`, `LICENSE` and `THIRD-PARTY-NOTICES.txt`. Package these five files inside a top-level `fox-shiguang/` folder. No personal collections, settings or credentials belong in a release.
+- **Browse and retain:** Inbox holds unprocessed items; Bookmarks holds retained collections. Search, multiple topics and local images/audio/video are supported. Retaining moves notes without overwriting files; trash operations do not delete media.
+- **Forest Desk:** Open a card's preview. Read and edit side by side, or switch tabs on narrow screens. The right side is one continuous document with rendered headings, paragraphs, lists and quotes. Long-press to reorder, hover to delete. Four optional templates insert editable content.
+- **Excerpts:** Select original text and insert it at the remembered right-hand caret. The feedback offers a clickable Undo. “查看原文” locates and briefly highlights the original selection. Editing a new quote preserves its original selection snapshot.
+- **Save and publish:** Wait for the saved status before exiting. For Bookmarks, preview and confirm a knowledge note, defaulting to `20-Knowledge/`. Preview creates no knowledge file. One collection corresponds to one note; repeated publication does not overwrite or create another. The ordered user document and excerpts are preserved without automatically copying the whole source or media.
+- **Local sources first:** Knowledge notes prioritize the native “查看原收藏” link. “小红书原帖” is an explicit external link. Reading mode resolves local sources by stable ID; editing mode can use “从知识笔记打开原收藏”. Missing sources show feedback before offering an optional external fallback.
 
 ## Data and limitations
 
-Settings stay in the plugin's local `data.json`; topics stay in Markdown. Back up settings before uninstalling, because Obsidian removes the plugin directory. Collection and media directories remain managed by the Vault. Malformed topic properties or duplicate article IDs block edits instead of silently overwriting them. Obsidian may normalize YAML formatting when saving frontmatter.
+Folders and Chinese topics are managed in native Obsidian settings. The original forest text, single-entry sidebar and fox artwork remain. AI is off by default; no model calls, credentials or simulated recommendations are provided. Legacy fixed-field draft migration and built-in AI features are not included in this release.
 
-The fox artwork was supplied by the user, who confirmed permission to distribute it with this plugin. Its rights remain with the original rights holder; the repository MIT license does not relicense this artwork. Large media may need to be opened in the original note.
+Local source lookup is limited to configured Inbox/Bookmarks. Old quotes without an original selection snapshot use fallback matching, which cannot uniquely resolve every repeated sentence. Editing complex Markdown may normalize equivalent syntax; untouched blocks retain their original strings. Media support depends on size limits and platform codecs. See [data and configuration](docs/data-and-config.md).
 
-Legacy fixed-field draft migration and built-in AI features are not included in this release. Media acquisition is provided by the companion RedLink Shiguang adapter, which fetches collections, original Markdown, images and covers, and supports user-requested video retrieval. Fox Shiguang reads and organizes the Markdown files and locally stored media generated by the adapter, and supports reading, excerpts, freeform drafts and knowledge-note publishing.
+## Build
 
-[Chinese README](README.md) · [Changelog](CHANGELOG.md) · [Test report](docs/stage4-test-report.md) · [Extraction inventory](docs/ui-extraction.md) · [License](LICENSE)
+Requires Node.js 20+ and npm:
 
+```sh
+npm ci
+npm run build
+```
 
-## Forest Desk
+Output: `dist/fox-shiguang/`. Package only the five installation files inside a top-level `fox-shiguang/` folder, excluding personal settings, drafts, collections and media.
 
-Read and edit side by side (tabs on narrow screens). Select original text to insert a sourced quote slip; edit, reorder, delete or undo blocks in your own freeform document. Optional templates insert editable Markdown only. Drafts autosave to the private plugin file `desk-drafts.json`; wait for the saved status before exiting and back it up before uninstalling.
-
-For Bookmarks, generate a preview, edit title/content/topics/folder and confirm once to create a note in `20-Knowledge/` by default. Preview creates no knowledge file. Stable source IDs prevent duplicate publication or overwriting existing notes. The note contains the ordered user document and sourced excerpts, not a copy of the whole original or media. Native links and the collection status connect both documents.
+[中文说明](README.md) · [Changelog](CHANGELOG.md) · [Data and configuration](docs/data-and-config.md) · [Maintenance](docs/maintenance.md) · [Artwork rights](assets/README.md) · [License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
