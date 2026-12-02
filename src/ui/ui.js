@@ -34,7 +34,7 @@ const selected=()=>items.filter(x=>x.selected);
 const image=(item,extra='')=>`<div class="thumb real-thumb ${extra}">${item.coverUrl?.startsWith('data:image/')?`<img class="real-cover" src="${esc(item.coverUrl)}" alt="" draggable="false" loading="lazy">`:'<span class="cover-fallback">暂无本地封面</span>'}</div>`;
 const tags=(item,count=2)=>{const names=topicNames(item);return `<div class="tag-row topic-labels">${(names.length?names:['未分类']).slice(0,count).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${names.length>count?`<span class="tag">+${names.length-count}</span>`:''}</div>`;};
 const source=item=>`<p class="source">${esc(item.source||item.author||'')}</p>`;
-function toast(message){$('room-toast').textContent=message;$('room-toast').hidden=false;if($('desk-view').open){$('preview-feedback').textContent=message;$('preview-feedback').hidden=false;}clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('room-toast').hidden=true;$('preview-feedback').hidden=true;},5000);}
+function toast(message,action){for(const id of ['room-toast','preview-feedback']){const el=$(id);el.textContent=message;if(action){const button=document.createElement('button');button.type='button';button.textContent=action.label;button.onpointerdown=e=>e.preventDefault();button.onclick=action.run;el.append(' ',button);}el.hidden=id==='preview-feedback'&&!$('desk-view').open;}clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('room-toast').hidden=true;$('preview-feedback').hidden=true;},6000);}
 function toggle(id){const item=items.find(x=>x.id===id);if(item)item.selected=!item.selected;render();}
 function remove(id){const item=items.find(x=>x.id===id);if(item)item.selected=false;render();}
   function card(item) {

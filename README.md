@@ -1,63 +1,43 @@
 # 狐の林间拾光室
 
-面向 Obsidian 的本地小红书收藏整理与展示插件，插件 ID 为 `fox-shiguang`。抓取小红书收藏和下载媒体需要配套使用基于 [RedLink（上游作者 boaleiyt）](https://github.com/boaleiyt/redlink) 改编的拾光室适配插件。RedLink 通过 Vault 内的 Markdown 和媒体文件与拾光室协作，已落盘的本地收藏可独立浏览。
+本地优先的 Obsidian 小红书收藏阅读与知识整理插件。当前推荐版本：**[v0.3.1-beta.1](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.1)**（预发布），插件 ID：`fox-shiguang`。
 
-当前版本为 `0.3.0-beta.1` 预发布：恢复原版氛围文案、侧栏与狐狸装饰，连接独立插件的数据、主题和阅读管理。建议先在隔离 Vault 中安装体验。
+- **RedLink Shiguang** 配套适配版负责获取收藏、原始 Markdown、图片和封面，并支持用户主动补取视频。
+- **Fox Shiguang** 读取这些本地文件，负责浏览、分类、阅读、摘录、自由整理和生成知识笔记。已保存的收藏可离线浏览，不依赖 FoxDashboard 或插件间 API。
 
-[界面恢复说明](docs/ui-restoration-preview.md)：侧栏当前只有「林间拾光室」入口，保留工作台、学习森林、灵感雷达与收藏室的导航挂载位置，连接后再显示对应入口。
+![森林书桌，使用虚构收藏](docs/images/current-editor.png)
 
-![森林收藏界面，截图使用虚构测试文章](docs/images/restored-wide.png)
+## 安装与升级
 
-主分支已整合通过验证的 Stage 4 预发布基线，包含主题关联、森林书桌和知识入库；尚未合入后续开发版。原 [开发分支](https://github.com/chenxilu935-art/fox-shiguang/tree/stage-3.2-topic-associations) 保留作为历史记录。
+需要桌面版 Obsidian 1.6.6 或更新版本。从 [Releases](https://github.com/chenxilu935-art/fox-shiguang/releases) 下载当前版本 ZIP，将顶层 `fox-shiguang/` 文件夹放入 Vault 的 `.obsidian/plugins/`，启用社区插件和本插件。首次启动按向导选择收藏路径；按 **Ctrl+P → 打开拾光室** 进入。
 
-## 安装
+升级时只替换安装包中的五个文件：`main.js`、`manifest.json`、`styles.css`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`。保留已有 `data.json` 和 `desk-drafts.json`。卸载插件前自行备份这两个个人文件；Obsidian 卸载会移除插件目录。
 
-使用桌面版 Obsidian 1.6.6 或更新版本。关闭隔离 Vault 的受限模式，将安装 ZIP 中的 `fox-shiguang` 文件夹放入该 Vault 的 `.obsidian/plugins/`，再从第三方插件列表启用。首次启动会打开设置向导。也可从命令面板运行「狐の林间拾光室：打开拾光室」，从 Obsidian 插件设置修改路径和分类。
+默认目录为 `小红书raw/RedNote/{Inbox,Bookmarks,Cache,Covers}`。两个插件各自管理路径，更换收藏根目录后请同时核对 RedLink 输出位置。`Cache`、`Covers` 可被收藏引用，不是可随意删除的临时缓存。
 
-新用户可在向导里一键创建 `小红书raw/RedNote/{Inbox,Bookmarks,Cache,Covers}`。已有目录可直接选用。更换根目录后请核对 RedLink 适配版的输出位置。两个插件各自管理路径。
+## 使用
 
-停用插件会关闭拾光室视图。卸载前如需留存设置，请先备份本插件的 `data.json`。Obsidian 卸载会移除插件安装目录。收藏文件夹及独立于该目录的媒体仍由 Vault 管理。
+1. **浏览与保留**：Inbox 是待整理收藏，Bookmarks 是已决定保留的收藏。支持搜索、多主题分类、本地封面及音视频阅读。保留只移动笔记，不覆盖同名文件；清理调用 Obsidian 回收操作，不删除媒体。
+2. **森林书桌**：收藏卡片点「预览」。宽屏左右对照，窄屏切换阅读与整理。右侧连续编辑标题、段落、列表和引用；长按段落移动，悬停删除。四种可选模板只插入可编辑的内容。
+3. **摘录与来源**：左侧选字后点「摘录到阅读笔记」，插入右侧光标位置，底部反馈可直接撤销。引用下的「查看原文」定位左侧原始选区并短暂高亮，改写引用不会修改新摘录的原始定位记录。
+4. **保存与入库**：等待「草稿已保存」后退出。Bookmarks 收藏可生成知识笔记，预览中调整标题、内容、主题和目录；只有「确认入库」才写入，默认 `20-Knowledge/`。保留自由排版，一篇收藏对应一篇知识笔记，不自动复制整篇原文或媒体，不覆盖已有笔记。
+5. **返回本地收藏**：知识笔记以「查看原收藏」内部链接为主要入口，「小红书原帖」为明确的外部入口。阅读模式通过稳定 ID 解析来源；编辑模式可运行「从知识笔记打开原收藏」。原文缺失时先提示，再由用户决定是否访问外链。
 
-## 构建
+## 配置与边界
 
-需要 Node.js 20 或更新版本，以及 npm。在源码目录运行：
+在 Obsidian 原生设置页维护路径和中文主题分类。首页保留森林文案、单入口侧栏及狐狸素材，不另设工作台入口。AI 默认关闭，当前没有模型调用、凭证输入或模拟推荐；旧固定字段草稿迁移不在此版本范围。
+
+本地来源查找限配置的 Inbox/Bookmarks；移出范围会提示缺失。旧引用缺少原始选区记录时降级匹配，重复句不能保证唯一定位。复杂 Markdown 实际编辑后可能规范化等价写法，未编辑块保留原始文本。媒体受格式、编解码器和大小限制；详情见 [数据与配置](docs/data-and-config.md)。
+
+## 构建与维护
+
+需要 Node.js 20+ 和 npm：
 
 ```sh
 npm ci
-npm test
 npm run build
 ```
 
-产物是 `dist/fox-shiguang/` 内的 `manifest.json`、`main.js`、`styles.css` 和 `LICENSE`。从这四个文件重建 ZIP，并保留顶层 `fox-shiguang/` 文件夹。开发安装和打包须在独立 Vault 及项目目录进行。
+产物位于 `dist/fox-shiguang/`。安装 ZIP 只包含上述五个文件，并保留顶层 `fox-shiguang/` 文件夹。不要打包个人配置、草稿、收藏或媒体。
 
-## 当前能力
-
-- 独立 Obsidian 视图、打开命令和原生设置页。
-- 可稍后完成或从设置重新运行的首次启动向导。向导完成前的临时选择不会写盘。
-- 收藏根目录、标准子目录、非标准路径、文件夹重命名跟随、自动刷新和手动扫描。
-- 通用主题模板和本地分类的增删改、顺序、图标、颜色。操作只影响分类设置。
-- 原版森林布局、真实本地封面卡片、搜索、主题筛选、批量选择和右侧已选面板。
-- 大预览阅读器、本地图片/音视频、Inbox 与 Bookmarks 切换、多主题编辑和旧主题 JSON 只读预览。
-- 用户确认后将 Inbox 笔记保留到 Bookmarks，或把选中笔记移入 Obsidian 回收站。目标同名文件不会覆盖，媒体文件不会随清理删除。
-- 默认关闭的 AI 偏好和服务商、模型名称配置。当前版本没有模型调用或凭证输入。
-
-## 数据和后续工作
-
-Inbox 用于待整理收藏，Bookmarks 用于已保留收藏。文章关联保存在 Markdown 的 `shiguangTopics` 中，改名或移动不改变原帖身份。目录与主题名称由 Obsidian 原生设置维护。首页不另设设置或工作台入口。
-
-AI 默认关闭，关闭时隐藏相关入口及面板。开启只显示尚未连接状态，本版本不调用模型、不提供模拟推荐，也不包含历史固定字段草稿迁移。RedLink Shiguang 适配插件负责获取收藏、原始 Markdown、图片和封面，并支持用户主动补取视频；拾光室读取、整理这些本地文件及媒体，不承担下载实现。
-
-狐狸素材由用户提供，用户已确认可随本插件分发；相关权利仍归原权利人，不因仓库 MIT 许可证而变更。阅读器对过大的媒体或不支持的编码给出提示，可打开原笔记查看。
-
-[English](README.en.md) · [更新日志](CHANGELOG.md) · [测试报告](docs/stage4-test-report.md) · [提取清单](docs/ui-extraction.md) · [开源调研](docs/open-source-comparison.md) · [数据与配置结构](docs/data-and-config.md) · [旧主题兼容预览](docs/legacy-import.md) · [素材说明](assets/README.md) · [许可证](LICENSE)
-
-
-## 森林书桌与知识入库
-
-在收藏卡片点击「预览」进入书桌。宽屏左边阅读原文，右边自由整理；窄屏用「阅读／整理」切换。选中文字后点「摘录到草稿」，可以指定插入位置、修改摘录、移动段落或撤销刚添加的摘录。默认空白，四种模板只插入可编辑的初始内容。
-
-草稿自动保存于插件目录的 `desk-drafts.json`，按原帖稳定 ID 关联；此文件是个人资料，请自行保留，卸载前备份。旧版固定字段草稿不会被覆盖。显示「草稿已保存」后关闭或退出。
-
-已保留到 Bookmarks 的收藏可「生成知识笔记」。在预览中修改标题、内容顺序、主题和目录；只有点击「确认入库」才创建文件。默认 `20-Knowledge/`，一篇收藏对应一篇笔记，重复确认打开既有结果，不覆盖同名文件。只输出你的整理及引用出处，不自动复制全文或媒体。卡片的「已入库」可打开知识笔记，知识笔记提供原生链接返回原收藏。
-
-[Stage 4 验证记录](docs/stage4-test-report.md) · [本轮清理结果](docs/stage4-cleanup.md)
+[English](README.en.md) · [更新日志](CHANGELOG.md) · [数据与配置](docs/data-and-config.md) · [维护说明](docs/maintenance.md) · [素材授权](assets/README.md) · [许可证](LICENSE) · [第三方许可](THIRD-PARTY-NOTICES.txt)

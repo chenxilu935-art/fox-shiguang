@@ -15,7 +15,7 @@ const { outputFiles } = await build({
       export function parseYaml(text){const v={};for(const line of text.split('\\n')){const at=line.indexOf(':');if(at<0)continue;const k=line.slice(0,at),raw=line.slice(at+1).trim();v[k]=JSON.parse(raw);}return v;}` }));
   } }],
 });
-const { DeskStore, getDeskStore, validateDeskContent, serializeKnowledge, publishKnowledge, findKnowledge, findKnowledgeIndex, TFile, TFolder } =
+const { DeskStore, getDeskStore, validateDeskContent, serializeKnowledge, publishKnowledge, findKnowledge, findKnowledgeIndex, findOriginal, knowledgeSourceKey, TFile, TFolder } =
   await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const key = 'xhs:' + 'a'.repeat(24);
 const paths = { inbox: '样本/Inbox', bookmarks: '样本/Bookmarks', cache: '样本/Cache', covers: '样本/Covers' };
@@ -46,9 +46,41 @@ test('ordered free document serialization keeps paragraph order and quote proven
   assert.ok(result.indexOf('> 原文摘录') < result.indexOf('最后一段自己的想法。'));
   assert.match(result, /topics: \["生活"\]/);
   assert.match(result, /shiguangSourceId: "xhs:/);
-  assert.match(result, /返回原收藏/);
+  assert.match(result, /\[\[样本\/Bookmarks\/虚构原文\|查看原收藏\]\]/);
+  assert.ok(result.indexOf('|查看原收藏]]') < result.indexOf('[小红书原帖]'));
+  assert.ok(!result.includes('[原帖]'));
+  assert.match(result, /source: "https:\/\/www.xiaohongshu.com\/explore\//);
   assert.ok(!result.includes('原文不会复制。'));
   assert.deepEqual(writes, []);
+});
+test('optional original selection anchor survives edited quote and rejects malformed or oversized data', () => {
+  const content = draft(), source = content.blocks[1].source;
+  assert.equal(validateDeskContent(key, content).blocks[1].source.anchor, undefined);
+  source.anchor = { text: '原始选区', start: 123, prefix: '前文', suffix: '后文', unexpected: 'discard' };
+  source.extra = 'discard'; content.blocks[1].text = '自己改写的引用';
+  const validated = validateDeskContent(key, content);
+  assert.deepEqual(validated.blocks[1].source.anchor, { text: '原始选区', start: 123, prefix: '前文', suffix: '后文' });
+  assert.equal(validated.blocks[1].text, '自己改写的引用');
+  assert.equal(validated.blocks[1].source.extra, undefined);
+  for (const anchor of [null, { text: '' }, { text: 'x', start: -1 }, { text: 'x', start: 1.5 }, { text: 'x', prefix: 1 }, { text: 'x', suffix: 'a'.repeat(501) }]) {
+    source.anchor = anchor;
+    assert.throws(() => validateDeskContent(key, content), /定位信息/);
+  }
+});
+test('original identity resolution follows rename/move, refuses duplicates and never falls back to an impostor path', async () => {
+  const { app, article, files, texts, writes } = fixture();
+  const oldPath = article.file.path;
+  article.file.path = paths.inbox + '/移动后的原收藏.md';
+  const impostor = Object.assign(new TFile(), { path: oldPath });
+  files.push(impostor); texts.set(impostor, '---\nid: ' + JSON.stringify('b'.repeat(24)) + '\n---\n另一篇');
+  assert.equal(await findOriginal(app, key, paths), article.file);
+  assert.deepEqual(writes, []);
+  const duplicate = Object.assign(new TFile(), { path: paths.bookmarks + '/重复.md' });
+  files.push(duplicate); texts.set(duplicate, texts.get(article.file));
+  await assert.rejects(findOriginal(app, key, paths), /多个相同 ID/);
+  files.splice(files.indexOf(duplicate), 1); files.splice(files.indexOf(article.file), 1);
+  assert.equal(await findOriginal(app, key, paths), undefined);
+  await assert.rejects(findOriginal(app, '../not-a-source', paths), /无效/);
 });
 test('draft validation refuses cross-article quotes, duplicate blocks and oversized content', () => {
   const content = draft(); content.blocks[1].source.key = 'xhs:' + 'b'.repeat(24);

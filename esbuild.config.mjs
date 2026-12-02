@@ -8,7 +8,12 @@ if (manifest.id !== project.name || manifest.version !== project.version) {
 }
 
 const folder = 'dist/fox-shiguang';
+const rich = await build({ entryPoints: ['src/rich-runtime.ts'], bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2020' });
 await build({
+  plugins: [{ name: 'inline-rich-runtime', setup(builder) {
+    builder.onResolve({ filter: /rich-runtime\.inline$/ }, () => ({ path: 'rich-runtime', namespace: 'inline-editor' }));
+    builder.onLoad({ filter: /.*/, namespace: 'inline-editor' }, () => ({ contents: 'export default ' + JSON.stringify(rich.outputFiles[0].text), loader: 'js' }));
+  } }],
   entryPoints: ['src/main.ts'],
   outfile: folder + '/main.js',
   bundle: true,
@@ -18,4 +23,4 @@ await build({
   external: ['obsidian', 'fs', 'path']
 });
 await mkdir(folder, { recursive: true });
-await Promise.all(['manifest.json', 'styles.css', 'LICENSE'].map(file => copyFile(file, folder + '/' + file)));
+await Promise.all(['manifest.json', 'styles.css', 'LICENSE', 'THIRD-PARTY-NOTICES.txt'].map(file => copyFile(file, folder + '/' + file)));

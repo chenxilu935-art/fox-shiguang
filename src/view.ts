@@ -8,6 +8,7 @@ import template from './ui/shell.html';
 import stylesheet from './ui/forest.css';
 import ui from './ui/ui.js';
 import deskUi from './ui/desk.js';
+import richRuntime from './rich-runtime.inline';
 import { getDeskStore, findKnowledge, findKnowledgeIndex, validateDeskContent, publishKnowledge } from './desk';
 import forestDesk from '../assets/forest-desk.jpg';
 import foxPines from '../assets/fox-pines.png';
@@ -81,8 +82,8 @@ export class ShiguangView extends ItemView {
     this.frame = this.contentEl.createEl('iframe', { attr: { title: '林间拾光室', sandbox: 'allow-scripts allow-modals' } });
     this.frame.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#071d15';
     this.registerDomEvent(window, 'message', event => { void this.receive(event); });
-    const script = `const SHIGUANG_TOKEN=${JSON.stringify(this.token)};const SHIGUANG_SOURCE={page:'inbox',counts:{inbox:0,bookmarks:0},ai:false};const SHIGUANG_ITEMS=[];const SHIGUANG_TOPICS={data:{revision:0,categories:[],assignments:{}}};${ui.replace('/*DESK_CODE*/', () => deskUi)}`;
-    this.frame.srcdoc = template.replace('/*SHIGUANG_STYLE*/', () => stylesheet).replace('__SHIGUANG_HERO__', () => forestDesk).replaceAll('__SHIGUANG_FOX__', () => foxPines).replace('/*SHIGUANG_SCRIPT*/', () => script);
+    const script = `const SHIGUANG_TOKEN=${JSON.stringify(this.token)};const SHIGUANG_SOURCE={page:'inbox',counts:{inbox:0,bookmarks:0},ai:false};const SHIGUANG_ITEMS=[];const SHIGUANG_TOPICS={data:{revision:0,categories:[],assignments:{}}};${richRuntime};${ui.replace('/*DESK_CODE*/', () => deskUi)}`;
+    this.frame.srcdoc = template.replace('/*SHIGUANG_STYLE*/', () => stylesheet).replace('__SHIGUANG_HERO__', () => forestDesk).replaceAll('__SHIGUANG_FOX__', () => foxPines).replace('/*SHIGUANG_SCRIPT*/', () => script.replace(/<\/script/gi, '<\\/script'));
     this.frame.onload = () => { this.renderSources(); };
     await this.plugin.rescan();
   }

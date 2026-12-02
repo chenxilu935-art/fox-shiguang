@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFolder, type TAbstractFile } from 'obsidian';
+import { Notice, Plugin, TFile, TFolder, type TAbstractFile } from 'obsidian';
 import {
   defaultCategories, defaultConfig, normalizeFolderPaths, validateConfig,
   type FolderPaths, type ShiguangConfig
@@ -8,6 +8,7 @@ import { LegacyPreviewModal } from './legacy';
 import { ShiguangSettingsTab } from './settings';
 import { ROOM_VIEW, ShiguangView, scanSources, type SourceSnapshot } from './view';
 import { ShiguangWizard } from './wizard';
+import { findOriginal, knowledgeSourceKey } from './desk';
 
 export default class FoxShiguangPlugin extends Plugin {
   config: ShiguangConfig = defaultConfig();
@@ -34,6 +35,28 @@ export default class FoxShiguangPlugin extends Plugin {
       id: 'open',
       name: '打开拾光室',
       callback: () => { void this.openRoom(); }
+    });
+    this.addCommand({ id: 'open-local-original', name: '从知识笔记打开原收藏',
+      callback: () => { void this.openOriginalFromKnowledge(); } });
+    this.registerMarkdownPostProcessor(async (element, context) => {
+      const note = this.app.vault.getAbstractFileByPath(context.sourcePath);
+      if (!(note instanceof TFile)) return;
+      let key: string | undefined;
+      try { key = await knowledgeSourceKey(this.app, note); }
+      catch { return; } // Unreadable properties must not break unrelated Markdown rendering.
+      if (!key) return;
+      const external = 'https://www.xiaohongshu.com/explore/' + key.slice(4);
+      element.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
+        const label = link.textContent?.trim() || '';
+        const local = link.classList.contains('internal-link') && ['查看原收藏', '返回原收藏', '原收藏'].includes(label);
+        const legacy = label === '原帖' && link.getAttribute('href') === external;
+        if (!local && !legacy) return;
+        if (legacy) { link.textContent = '查看原收藏'; link.setAttribute('aria-label', '在 Obsidian 打开本地原收藏'); }
+        link.addEventListener('click', event => {
+          event.preventDefault(); event.stopImmediatePropagation();
+          void this.openOriginalFromKnowledge(note);
+        }, { capture: true });
+      });
     });
     this.settingsTab = new ShiguangSettingsTab(this.app, this);
     this.addSettingTab(this.settingsTab);
@@ -69,6 +92,23 @@ export default class FoxShiguangPlugin extends Plugin {
     window.clearTimeout(this.refreshTimer);
     this.wizard?.close();
     this.app.workspace.detachLeavesOfType(ROOM_VIEW);
+  }
+
+  /** Native wiki links remain usable without the plugin; identity lookup handles stale links. */
+  async openOriginalFromKnowledge(note = this.app.workspace.getActiveFile()): Promise<void> {
+    try {
+      const key = note instanceof TFile ? await knowledgeSourceKey(this.app, note) : undefined;
+      if (!key) { new Notice('请先打开一篇拾光室知识笔记。'); return; }
+      const original = await findOriginal(this.app, key, this.config.paths);
+      if (original) { await this.app.workspace.getLeaf('tab').openFile(original); return; }
+      const message = document.createDocumentFragment();
+      message.append('本地原收藏不存在，或已移出配置的收藏目录。');
+      const fallback = document.createElement('button'); fallback.textContent = '访问小红书原帖 ↗';
+      fallback.addEventListener('click', () => {
+        window.open('https://www.xiaohongshu.com/explore/' + key.slice(4), '_blank', 'noopener,noreferrer');
+      });
+      message.append(document.createElement('br'), fallback); new Notice(message, 12000);
+    } catch (error) { new Notice(error instanceof Error ? error.message : '无法打开本地原收藏，请检查来源。'); }
   }
 
   updateConfig(change: (draft: ShiguangConfig) => void): Promise<void> {
