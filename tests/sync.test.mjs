@@ -54,7 +54,7 @@ test('downloaded images do not schedule full scans; final Markdown and Markdown 
   class TFile { constructor(path) { this.path = path; this.extension = path.split('.').at(-1); } }
   const scheduled = [];
   const Harness = await methodClass('src/main.ts', '  private sourceChanged(', '  openLegacyPreview()', {
-    TFile, window: { clearTimeout() {}, setTimeout(callback, delay) { scheduled.push({ callback, delay }); return scheduled.length; } },
+    TFile, albumIndexPath: () => 'Collection/albums.json', window: { clearTimeout() {}, setTimeout(callback, delay) { scheduled.push({ callback, delay }); return scheduled.length; } },
   });
   const plugin = new Harness();
   Object.assign(plugin, { active: true, config: { autoRefresh: true, paths: { inbox: 'Collection/Inbox', cache: 'Collection/Cache' } } });
@@ -64,4 +64,7 @@ test('downloaded images do not schedule full scans; final Markdown and Markdown 
   assert.equal(scheduled.length, 1); assert.equal(scheduled[0].delay, 150);
   plugin.sourceChanged(new TFile('Collection/Inbox/renamed.txt'), 'Collection/Inbox/old.md'); assert.equal(scheduled.length, 2);
   plugin.sourceChanged(new TFile('Elsewhere/unrelated.md')); assert.equal(scheduled.length, 2);
+  plugin.sourceChanged(new TFile('Collection/albums.json')); assert.equal(scheduled.length, 3);
+  plugin.sourceChanged(new TFile('Collection/albums.json'), 'Collection/albums.tmp'); assert.equal(scheduled.length, 4);
+  plugin.sourceChanged(new TFile('Collection/elsewhere.json')); assert.equal(scheduled.length, 4);
 });
