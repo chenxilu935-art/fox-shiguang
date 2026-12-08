@@ -9,6 +9,7 @@ import { ShiguangSettingsTab } from './settings';
 import { ROOM_VIEW, ShiguangView, scanSources, type SourceSnapshot } from './view';
 import { ShiguangWizard } from './wizard';
 import { findOriginal, knowledgeSourceKey } from './desk';
+import { albumIndexPath } from './albums';
 
 export default class FoxShiguangPlugin extends Plugin {
   config: ShiguangConfig = defaultConfig();
@@ -204,11 +205,12 @@ export default class FoxShiguangPlugin extends Plugin {
 
   private sourceChanged(file: TAbstractFile, oldPath?: string): void {
     if (!this.config.autoRefresh) return;
+    const albumChanged = file.path === albumIndexPath(this.config.paths) || oldPath === albumIndexPath(this.config.paths);
     // RedLink finishes media before writing the note; don't rescan for each downloaded image.
-    if (file instanceof TFile && file.extension.toLowerCase() !== 'md' && !/\.md$/i.test(oldPath ?? '')) return;
+    if (!albumChanged && file instanceof TFile && file.extension.toLowerCase() !== 'md' && !/\.md$/i.test(oldPath ?? '')) return;
     const withinSource = (path: string) => Object.values(this.config.paths).some(folder =>
       path === folder || path.startsWith(folder + '/') || folder.startsWith(path + '/'));
-    if (!withinSource(file.path) && !(oldPath && withinSource(oldPath))) return;
+    if (!albumChanged && !withinSource(file.path) && !(oldPath && withinSource(oldPath))) return;
     window.clearTimeout(this.refreshTimer);
     this.refreshTimer = window.setTimeout(() => {
       if (this.active && this.config.autoRefresh) void this.refreshAfterSettings();

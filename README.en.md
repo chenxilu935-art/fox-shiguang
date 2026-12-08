@@ -1,6 +1,6 @@
 # Fox Shiguang — Forest Collection Room
 
-A local-first desktop Obsidian plugin for reading and organizing RedNote collections. Recommended version: **[v0.3.1-beta.2](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.3.1-beta.2)** (prerelease). Plugin ID: `fox-shiguang`.
+A local-first desktop Obsidian plugin for reading and organizing RedNote collections. Recommended version: **[v0.4.0-beta.1](https://github.com/chenxilu935-art/fox-shiguang/releases/tag/v0.4.0-beta.1)** (prerelease). Plugin ID: `fox-shiguang`.
 
 **RedLink Shiguang** is the companion adapter for collecting original Markdown, images and covers, including user-requested video retrieval. **Fox Shiguang** reads and organizes those local files: browsing, topics, reading, excerpts, freeform notes and knowledge-note publishing. Existing collections can be read offline without FoxDashboard. The optional collection button invokes an existing Obsidian command only.
 
@@ -23,6 +23,12 @@ The **同步收藏** button next to Inbox / Bookmarks invokes the enabled RedLin
 - **Excerpts:** Select original text and insert it at the remembered right-hand caret. The feedback offers a clickable Undo. “查看原文” locates and briefly highlights the original selection. Editing a new quote preserves its original selection snapshot.
 - **Save and publish:** Wait for the saved status before exiting. For Bookmarks, preview and confirm a knowledge note, defaulting to `20-Knowledge/`. Preview creates no knowledge file. One collection corresponds to one note; repeated publication does not overwrite or create another. The ordered user document and excerpts are preserved without automatically copying the whole source or media.
 - **Local sources first:** Knowledge notes prioritize the native “查看原收藏” link. “小红书原帖” is an explicit external link. Reading mode resolves local sources by stable ID; editing mode can use “从知识笔记打开原收藏”. Missing sources show feedback before offering an optional external fallback.
+
+## Native albums and personal tags
+
+My Albums reads RedLink’s `albums.json` without writing it. Stable post IDs join locally available Inbox/Bookmarks notes; missing or trashed members contribute only to identified counts, never fabricated cards. One note may belong to multiple albums. Album covers come from local notes; remote totals appear only when supplied.
+
+List refresh and per-album sync use the RedLink Shiguang 1.6.0+ command/event contract, with no Fox-imposed 20-note album limit. Missing indexes remain a graceful empty shelf. Account snapshots replace one another; they are never merged. Card tag search, multi-select and creation reuse existing global topics and Markdown associations. No automatic legacy migration is performed.
 
 ## Data and limitations
 

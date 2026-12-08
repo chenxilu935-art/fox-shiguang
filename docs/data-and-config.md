@@ -57,3 +57,14 @@
 阅读器使用本地文件，通过内存字节传给隔离 iframe，不主动采集或下载媒体。笔记上限 1 MiB，单媒体上限 64 MiB、每篇总媒体上限 128 MiB，封面上限 5 MiB；超限或编码不支持时可在原笔记中查看。清理收藏只回收笔记，不删除被引用的媒体。
 
 连续编辑器渲染常用标题、段落、列表和引用；复杂 Markdown 实际编辑后可能规范化等价写法，未编辑块保留原始字符串。跨引用整片替换会被保护，避免丢失来源。旧主题 JSON 的设置页预览只读：比对主题和文章身份，不写设置、Markdown 或旧 JSON，也不执行一次性导入。
+# 原生专辑索引（只读）
+
+默认索引为 `小红书raw/RedNote/albums.json`，按当前 Inbox 的父目录定位。契约 `schemaVersion: 1`，顶层含 `accountKey`、`updatedAt` 和 `albums`；专辑含稳定 `id`、`name`、`noteIds`、可空 `remoteTotal`、`membershipComplete` 和可空 `lastSyncAt`。RedLink 的扩展进度字段不改变基础读取契约。
+
+Fox 不写索引。账号键变化替换快照并返回书架，不累计跨账号数据；同步请求前重新核对索引账号和专辑 ID。索引缺失、无效或不可读不会阻止 Inbox/Bookmarks。
+
+已识别数量是索引中去重后的有效原帖 ID 数；本地数量只包含在当前 Inbox/Bookmarks 中可唯一关联的笔记。未下载、回收或重复 ID 不作为可阅读成员。不把空远端总量或未完整成员列表解释成完整进度。
+
+刷新列表经 Obsidian 命令 `redlink-shiguang:sync-albums`；指定专辑经宿主事件 `redlink-shiguang:sync-album-request`，请求只有 `{ albumId: string }`。RedLink 负责登录、账号匹配、互斥、排除名单和进度；Fox 不读取凭证、不增加总篇数上限。
+
+个人标签仍存于原有全局 `categories` 与笔记 `shiguangTopics`；专辑不是新的标签库或文件目录。旧主题预览继续只读，本次不自动迁移历史关联。
